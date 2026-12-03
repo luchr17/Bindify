@@ -4,9 +4,11 @@
 
 <p align="center">Fotorealistische Buchaufnahmen aus PDF-Seiten, gerendert mit Blender.<br>Für macOS und Windows</p>
 
-Bindify macht aus den Seiten eines PDFs Studioaufnahmen eines gebundenen Buchs: aufgeschlagene Doppelseiten, Umblättern, Fadenbindung, Cover aus Graupappe, Karton oder Leinen, ein stehendes offenes Buch oder mehrere Broschüren im Raster. Statt eines PDFs gehen auch Bilder. Gerendert wird mit Blender (Cycles), bedient wird Bindify über die App oder die Kommandozeile.
+<p align="center"><img src="docs/bilder/vorher_nachher.jpg" alt="Links flache PDF-Seiten, rechts derselbe Aufschlag als fotorealistisches Buch, gerendert mit Bindify"></p>
 
-![Aufgeschlagenes Buch, haptischer Look](docs/bilder/titel.jpg)
+<p align="center"><a href="../../releases/latest"><b>Download für macOS und Windows</b></a> · <a href="docs/anleitung.md">Anleitung</a> · <a href="../../issues/new/choose">Fehler melden oder Wunsch äußern</a></p>
+
+Bindify macht aus den Seiten eines PDFs Studioaufnahmen eines gebundenen Buchs: aufgeschlagene Doppelseiten, Umblättern, Fadenbindung, Cover aus Graupappe, Karton oder Leinen, ein stehendes offenes Buch oder mehrere Broschüren im Raster. Statt eines PDFs gehen auch Bilder. Gerendert wird mit Blender (Cycles), bedient wird Bindify über die App oder die Kommandozeile.
 
 ## Funktionen
 
