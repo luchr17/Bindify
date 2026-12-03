@@ -1,0 +1,10 @@
+{
+  "name": "Haptisch dunkel",
+  "beschreibung": "Studiolicht und Perspektive auf schwarzem Grund mit weniger Aufhellung.",
+  "ansicht": "bögen",
+  "werte": {
+    "bild.look": "haptisch",
+    "bild.hintergrund": "black",
+    "licht.aufhellung": 0.2
+  }
+}

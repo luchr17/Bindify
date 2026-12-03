@@ -1,0 +1,10 @@
+{
+  "name": "Studio Repro weiß",
+  "beschreibung": "Seiten originalgetreu und schnell auf weißem Grund.",
+  "ansicht": "bögen",
+  "werte": {
+    "bild.look": "repro",
+    "bild.hintergrund": "white",
+    "bild.format": "auto"
+  }
+}

@@ -1,0 +1,94 @@
+name: Build
+
+# Baut die Bindify-App (Qt/PySide6) – bewusst selten:
+# - bei Versions-Tags v*: nur Windows, hängt das ZIP an das Release (legt es bei Bedarf an)
+# - von Hand (workflow_dispatch): Windows, macOS nur mit macos=true
+#   (gh workflow run build.yml --ref v1.2.3 -f macos=true)
+# Die Mac-App wird normalerweise lokal gebaut (pyinstaller Bindify.spec) und bei Bedarf von Hand
+# ans Release gehängt (ditto -c -k --keepParent dist/Bindify.app Bindify-macOS.zip; gh release upload …).
+# Pushes und Pull Requests lösen keinen Build aus; geprüft wird lokal (pytest, --selftest).
+# Jedes Paket muss vor dem Hochladen seinen Selbsttest bestehen (--selftest, unsichtbar).
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      macos:
+        description: "Auch die macOS-App auf GitHub bauen (kostet 10-fach Minuten)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+env:
+  QT_QPA_PLATFORM: offscreen   # Tests und Selbsttest ohne sichtbares Fenster
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:   # macOS (macos-15, Apple Silicon) nur auf ausdrücklichen Wunsch
+        include: ${{ fromJSON(inputs.macos && '[{"os":"windows-latest","name":"Windows"},{"os":"macos-15","name":"macOS"}]' || '[{"os":"windows-latest","name":"Windows"}]') }}
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+      - name: Abhängigkeiten
+        run: pip install -r requirements.txt
+      - name: Tests (ohne Blender, Qt unsichtbar)
+        run: python -m pytest -m "not blender" -q
+      - name: App bauen
+        run: pyinstaller Bindify.spec --noconfirm
+      - name: Selbsttest des Pakets
+        shell: python
+        run: |
+          import os, subprocess, sys, time
+
+          exe = "dist/Bindify/Bindify.exe" if os.name == "nt" else "dist/Bindify.app/Contents/MacOS/Bindify"
+          zeiten = []
+          for arg in ("--selftest", "--version", "--version"):   # erster Lauf = Kaltstart (Windows Defender prüft dann)
+              t = time.perf_counter()
+              r = subprocess.run([exe, arg], capture_output=True, text=True, timeout=300)
+              zeiten.append(time.perf_counter() - t)
+              print(r.stdout.strip(), r.stderr.strip(), sep="\n")
+              if r.returncode:
+                  sys.exit(f"{exe} {arg} fehlgeschlagen (Exit {r.returncode})")
+          zeile = f"Kaltstart {zeiten[0]:.2f} s, schnellster Start {min(zeiten[1:]):.2f} s"
+          print(zeile)
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as f:
+              f.write(f"### Bindify {os.environ['RUNNER_OS']}\n{zeile}\n")
+      - name: ZIP packen (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: Compress-Archive -Path dist/Bindify -DestinationPath Bindify-Windows.zip
+      - name: ZIP packen (macOS)
+        if: runner.os == 'macOS'
+        run: ditto -c -k --keepParent dist/Bindify.app Bindify-macOS.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Bindify-${{ matrix.name }}
+          path: Bindify-${{ matrix.name }}.zip
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write          # nur dieser Job legt das Release an und lädt hoch
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          merge-multiple: true
+      - name: An das Release hängen
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          gh release view "$TAG" -R "$REPO" >/dev/null 2>&1 || \
+            gh release create "$TAG" -R "$REPO" --title "Bindify ${TAG#v}" --generate-notes
+          gh release upload "$TAG" -R "$REPO" Bindify-*.zip --clobber

@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Anleitung
+    url: https://github.com/luchr17/Bindify/blob/main/docs/anleitung.md
+    about: Die Bedienungsanleitung beantwortet viele Fragen.

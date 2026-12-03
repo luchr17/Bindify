@@ -1,0 +1,56 @@
+Bindify – Lizenzen mitgelieferter Fremdkomponenten
+===================================================
+
+Bindify selbst: GNU Affero General Public License 3.0 (AGPL-3.0), siehe LICENSE. Bindify ist freie Software: Du darfst
+es nutzen, weitergeben und verändern; wer eine veränderte Fassung weitergibt oder als Dienst anbietet, muss deren
+Quellcode unter derselben Lizenz offenlegen. Es gibt keine Gewährleistung.
+
+Die App (Bindify.app bzw. Bindify.exe) enthält die folgenden Bibliotheken und Daten. Die vollständigen Lizenztexte
+liegen den Paketen bei (im App-Ordner unter *.dist-info bzw. in den Quellen unter den angegebenen Adressen).
+
+Bibliotheken
+------------
+PyMuPDF / MuPDF (Artifex Software)
+    Lizenz: GNU Affero General Public License 3.0 (AGPL-3.0) oder kommerzielle Lizenz von Artifex
+    Quelle: https://github.com/pymupdf/PyMuPDF
+    Hinweis: Bindify selbst steht deshalb ebenfalls unter der AGPL-3.0 (Datei LICENSE). Der vollständige
+    Quellcode von Bindify liegt öffentlich auf GitHub; den von PyMuPDF gibt es unter der Quelle oben.
+
+Qt 6 und PySide6 / Shiboken6 (The Qt Company)
+    Lizenz: GNU Lesser General Public License 3.0 (LGPL-3.0); auch GPL-2.0/GPL-3.0 möglich
+    Quelle: https://code.qt.io/cgit/pyside/pyside-setup.git/ und https://download.qt.io/official_releases/qt/
+    Die Qt-Bibliotheken liegen als eigene, austauschbare Dateien im App-Ordner (macOS: Bindify.app/Contents/Frameworks,
+    Windows: _internal/PySide6). Sie können durch eine selbst gebaute, kompatible Qt-Version ersetzt werden.
+    Qt enthält weitere Drittkomponenten (z. B. FreeType, HarfBuzz, libpng, libjpeg, zlib); ihre Lizenzen nennt
+    https://doc.qt.io/qt-6/licenses-used-in-qt.html
+
+Pillow
+    Lizenz: MIT-CMU (Historical Permission Notice and Disclaimer)
+    Quelle: https://github.com/python-pillow/Pillow
+
+NumPy
+    Lizenz: BSD-3-Clause (mitgelieferte Teile zusätzlich 0BSD, MIT, Zlib, CC0-1.0)
+    Quelle: https://github.com/numpy/numpy
+
+fontTools
+    Lizenz: MIT
+    Quelle: https://github.com/fonttools/fonttools
+    Verwendung: verkleinert die Ersatzschriften der unsichtbaren Textebene im PDF-Export.
+
+Python
+    Lizenz: Python Software Foundation License 2.0
+    Quelle: https://www.python.org
+
+PyInstaller (Bootloader)
+    Lizenz: GPL-2.0-or-later mit Ausnahme für gebaute Programme (die App darf beliebig lizenziert werden)
+    Quelle: https://github.com/pyinstaller/pyinstaller
+
+Daten
+-----
+assets/hand.blend
+    Hand-Modell aus MakeHuman/MPFB 2 (erzeugte Modelle: CC0 1.0), Hauttextur aus dem MakeHuman-Skinpack (CC0 1.0),
+    Ärmelstoff „Rough Linen“ von Poly Haven (CC0 1.0, https://polyhaven.com/a/rough_linen).
+
+Nicht mitgeliefert
+------------------
+Blender (GPL-2.0-or-later) wird separat installiert und als eigenes Programm aufgerufen.

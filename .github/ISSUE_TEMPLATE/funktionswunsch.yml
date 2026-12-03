@@ -1,0 +1,22 @@
+name: Funktion vorschlagen
+description: Eine Idee, was Bindify künftig können sollte.
+labels: ["Wunsch"]
+body:
+  - type: textarea
+    id: wozu
+    attributes:
+      label: Wofür brauchst du das?
+      description: Was möchtest du erreichen, und was hindert dich heute daran?
+    validations:
+      required: true
+  - type: textarea
+    id: vorschlag
+    attributes:
+      label: Dein Vorschlag
+      description: Wie könnte es in Bindify aussehen oder funktionieren? Skizzen und Beispielbilder sind willkommen.
+    validations:
+      required: true
+  - type: textarea
+    id: sonst
+    attributes:
+      label: Sonst noch etwas?

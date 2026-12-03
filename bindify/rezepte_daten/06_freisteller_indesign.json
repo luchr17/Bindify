@@ -1,0 +1,13 @@
+{
+  "name": "Freisteller InDesign",
+  "beschreibung": "Seiten auf exakt reinem, nahtlosem Weiß mit Schatten, zum Platzieren in InDesign.",
+  "ansicht": "bögen",
+  "werte": {
+    "bild.hintergrund": "white_seamless",
+    "export.dateiformat": "PNG",
+    "export.guete": "Hoch",
+    "cover.ansicht": "none",
+    "bild.look": "repro",
+    "bild.format": "auto"
+  }
+}

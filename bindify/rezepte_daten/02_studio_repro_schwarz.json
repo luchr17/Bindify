@@ -1,0 +1,10 @@
+{
+  "name": "Studio Repro schwarz",
+  "beschreibung": "Seiten originalgetreu und schnell auf schwarzem Grund.",
+  "ansicht": "bögen",
+  "werte": {
+    "bild.look": "repro",
+    "bild.hintergrund": "black",
+    "bild.format": "auto"
+  }
+}

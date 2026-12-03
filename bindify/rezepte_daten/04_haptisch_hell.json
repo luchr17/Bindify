@@ -1,0 +1,10 @@
+{
+  "name": "Haptisch hell",
+  "beschreibung": "Studiolicht und Perspektive auf weißem Grund mit mehr Aufhellung.",
+  "ansicht": "bögen",
+  "werte": {
+    "bild.look": "haptisch",
+    "bild.hintergrund": "white",
+    "licht.aufhellung": 0.35
+  }
+}

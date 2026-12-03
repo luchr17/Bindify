@@ -1,0 +1,21 @@
+__pycache__/
+build/
+dist/
+.DS_Store
+.remember/
+BeispielPDF/
+Beispiel-Renders/
+.pytest_cache/
+alt/
+.claude/
+.venv/
+venv/
+*.py[cod]
+Thumbs.db
+.vscode/
+.idea/
+.coverage
+# Lokale Notizen für KI-Assistenten (nicht Teil des Projekts)
+AGENTS.md
+GEMINI.md
+CLAUDE.md

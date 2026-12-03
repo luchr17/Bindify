@@ -1,0 +1,10 @@
+{
+  "name": "Stehend weiß",
+  "beschreibung": "Aufrecht stehendes Buch mit Fadenbindung auf weißem Grund, cremefarbenes Papier.",
+  "ansicht": "stehend",
+  "werte": {
+    "papier.ton": "creme",
+    "stehend.hintergrund": "white",
+    "stehend.bindung": "faden"
+  }
+}

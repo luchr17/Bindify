@@ -1,0 +1,13 @@
+{
+  "name": "Portfolio Anordnung 2×3",
+  "beschreibung": "Mehrere Broschüren im Raster aus 2 Spalten und 3 Reihen, Repro auf weißem Grund.",
+  "ansicht": "anordnung",
+  "werte": {
+    "bild.look": "repro",
+    "bild.hintergrund": "white"
+  },
+  "anordnung": {
+    "spalten": 2,
+    "reihen": 3
+  }
+}
