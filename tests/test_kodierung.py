@@ -174,20 +174,53 @@ def test_zielgroesse_jpeg_je_bild_behaelt_volle_pixel(tmp_path):
     assert _qualitaet(ziel) >= 85
 
 
-def test_zielgroesse_unerreichbar_q75_bei_2400_px(tmp_path):
+def test_zielgroesse_unerreichbar_notstufe_bis_1200_px_und_q50(tmp_path):
     teile = [_teil_pdf(tmp_path, k, _bild(3200, 2000, seed=k, rauschen=60)) for k in range(2)]
     ziel = str(tmp_path / "klein.pdf")
     assert not kodierung.pdf_auf_ziel(teile, ziel, 0.05)
     bilder = _pdf_bilder(ziel)
-    assert {(w, h) for w, h, _q in bilder} == {(2400, 1500)}                     # nie unter 2400 px
-    assert {q for *_wh, q in bilder} == {75}                                    # nie unter Qualität 75
+    assert {(w, h) for w, h, _q in bilder} == {(1200, 750)}                      # Notstufe: nie unter 1200 px
+    assert {q for *_wh, q in bilder} == {kodierung.Q_NOT}                       # nie unter Qualität 50
     with pymupdf.open(ziel) as d:
         assert "Suchwort" in d[0].get_text()
     src = _png(tmp_path, _bild(1200, 800, rauschen=60), "klein_src.png")      # kleiner als 2400: nie vergrößert
     assert not kodierung.jpeg_auf_ziel(Image.open(src), str(tmp_path / "k.jpg"), 0.01)
     with Image.open(tmp_path / "k.jpg") as im:
         assert im.size == (1200, 800)
-    assert _qualitaet(str(tmp_path / "k.jpg")) == 75
+    assert _qualitaet(str(tmp_path / "k.jpg")) == kodierung.Q_NOT
+
+
+def test_zielgroesse_pdf_viele_boegen_wird_eingehalten(tmp_path):
+    """Fehler 12,3 statt 10 MB: passt das PDF bei 2400 px und Qualität 75 nicht ins Ziel (viele Bögen), greift die
+    Notstufe (Qualität unter 75, dann unter 2400 px) und die Datei hält die Zielgröße trotzdem ein."""
+    teile = [_teil_pdf(tmp_path, k, _bild(3200, 2000, seed=k, rauschen=20)) for k in range(4)]
+    boden = len(kodierung.pdf_kodieren(teile, kodierung.Q_MIN, kodierung.MIN_KANTE / 3200))
+    for anteil, nur_qualitaet in ((0.8, True), (0.4, False)):     # erst nur Qualität, dann auch weniger Pixel
+        ziel_mb = boden * anteil / kodierung.MB
+        ziel = str(tmp_path / f"viele_{anteil}.pdf")
+        assert kodierung.pdf_auf_ziel(teile, ziel, ziel_mb)
+        assert os.path.getsize(ziel) <= ziel_mb * kodierung.MB
+        bilder = _pdf_bilder(ziel)
+        assert len({(w, h) for w, h, _q in bilder}) == 1 and len({q for *_wh, q in bilder}) == 1
+        w, _h, q = bilder[0]
+        if nur_qualitaet:
+            assert w == kodierung.MIN_KANTE and kodierung.Q_NOT <= q < kodierung.Q_MIN
+        else:
+            assert kodierung.NOT_KANTE <= w < kodierung.MIN_KANTE and q >= kodierung.Q_NOT
+        with pymupdf.open(ziel) as d:
+            assert len(d) == 4 and "Suchwort" in d[0].get_text()
+
+
+def test_zielgroesse_jpeg_notstufe_wird_eingehalten(tmp_path):
+    src = _png(tmp_path, _bild(3200, 2000, rauschen=30))
+    boden = len(kodierung.jpeg_bytes(kodierung.skaliert(Image.open(src).convert("RGB"), kodierung.MIN_KANTE / 3200),
+                                     kodierung.Q_MIN, 2))
+    ziel_mb = boden * 0.7 / kodierung.MB
+    ziel = str(tmp_path / "not.jpg")
+    assert kodierung.jpeg_auf_ziel(Image.open(src), ziel, ziel_mb)
+    assert os.path.getsize(ziel) <= ziel_mb * kodierung.MB
+    with Image.open(ziel) as im:
+        assert kodierung.NOT_KANTE <= max(im.size) <= kodierung.MIN_KANTE
 
 
 def test_render_buch_pdf_zielgroesse_fuer_die_ganze_datei(tmp_path, monkeypatch):
@@ -301,10 +334,11 @@ def test_pdf_auf_ziel_kodiert_q_min_nicht_doppelt(tmp_path, monkeypatch):
     assert kodierung.pdf_auf_ziel(teile, str(tmp_path / "ok.pdf"), 5.0)
     assert aufrufe.count((kodierung.Q_MIN, 1.0)) == 1
 
-    # Unerreichbares Ziel: nach dem Scheitern bei kleinstem Faktor darf gar keine zweite Q_MIN-Kodierung laufen
+    # Unerreichbares Ziel (auch die Notstufe scheitert): keine Kodierung läuft doppelt, die letzte ist die kleinste
     aufrufe.clear()
     assert not kodierung.pdf_auf_ziel(teile, str(tmp_path / "zu_klein.pdf"), 0.001)
-    assert aufrufe.count((kodierung.Q_MIN, aufrufe[-1][1])) == 1
+    assert len(aufrufe) == len(set(aufrufe))
+    assert aufrufe[-1] == (kodierung.Q_NOT, round(kodierung.NOT_KANTE / 1600, 6))
 
 
 def test_zielgroesse_eingaben_werden_geprueft(tmp_path):
