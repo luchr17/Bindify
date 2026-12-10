@@ -211,3 +211,84 @@ def test_blaettern_begrenzt_und_rundreise():
     assert m.blaettern(0, 1, 2) is False and m.buecher[0]["bogen"] == 2
     assert m.exportieren()["buecher"][0]["bogen"] == 2
     assert ag.Modell.importieren(m.exportieren()).buecher[0]["bogen"] == 2
+
+
+# --- Übersicht „Alle Seiten“ (Issue #2)
+class _Buch:
+    """Ersatz-Buch: ``n`` Buchseiten, Bögen wie ``Book`` (erste Seite rechts)."""
+    def __init__(self, n):
+        self.pages = [(i, None) for i in range(n)]
+        seq = [None] + self.pages
+        if len(seq) % 2:
+            seq.append(None)
+        self.spreads = [(seq[k], seq[k + 1]) for k in range(0, len(seq), 2)]
+
+
+def test_uebersicht_felder_gerade_seitenzahl():
+    # 8 Seiten: (–,1) (2,3) (4,5) (6,7) (8,–) -> Cover, drei Doppelseiten, Rückseite
+    assert ag.uebersicht_felder(_Buch(8)) == [("zu", 1), ("offen", 2), ("offen", 3), ("offen", 4), ("hinten", 1)]
+
+
+def test_uebersicht_felder_ungerade_seitenzahl():
+    # 7 Seiten: (–,1) (2,3) (4,5) (6,7): der letzte Bogen zeigt noch Seite 6 -> bleibt
+    assert ag.uebersicht_felder(_Buch(7)) == [("zu", 1), ("offen", 2), ("offen", 3), ("offen", 4), ("hinten", 1)]
+
+
+def test_uebersicht_felder_kurze_buecher():
+    assert ag.uebersicht_felder(_Buch(1)) == [("zu", 1)]
+    assert ag.uebersicht_felder(_Buch(2)) == [("zu", 1), ("hinten", 1)]
+    assert ag.uebersicht_felder(_Buch(3)) == [("zu", 1), ("offen", 2), ("hinten", 1)]
+
+
+def test_uebersicht_felder_echtes_pdf(tmp_path):
+    from bindify.buch import Book
+    from tests.testbuch import erzeuge_druckbogen, erzeuge_testbuch
+    for erzeuge in (erzeuge_testbuch, erzeuge_druckbogen):
+        with Book(erzeuge(tmp_path / f"{erzeuge.__name__}.pdf")) as b:
+            felder = ag.uebersicht_felder(b)
+            assert felder[0] == ("zu", 1) and felder[-1] == ("hinten", 1)
+            innen = [bogen for z, bogen in felder if z == "offen"]
+            assert innen == sorted(innen) and len(set(innen)) == len(innen)
+            gezeigt = {e for bogen in innen for e in b.spreads[bogen - 1] if e is not None}
+            assert gezeigt | {b.pages[0], b.pages[-1]} == set(b.pages)        # jede Seite kommt vor
+
+
+@pytest.mark.parametrize("n", [1, 2, 5, 12, 21, 40])
+def test_raster_fuer_hat_platz_ohne_leere_spalte(n):
+    spalten, reihen = ag.raster_fuer(n, (350.0, 254.0), "4:5", 55.0)
+    assert spalten * reihen >= n
+    assert (spalten - 1) * reihen < n and spalten * (reihen - 1) < n
+
+
+def test_raster_fuer_folgt_dem_bildformat():
+    hoch = ag.raster_fuer(12, (350.0, 254.0), "4:5", 90.0)
+    quer = ag.raster_fuer(12, (350.0, 254.0), "16:9", 90.0)
+    assert hoch[0] < quer[0]                              # Querformat: mehr Spalten
+    assert ag.raster_fuer(4, (100.0, 100.0), "1:1", 90.0) == (2, 2)
+
+
+def test_raster_fuer_ungueltiges_format_faellt_auf_3_2():
+    assert ag.raster_fuer(6, (100.0, 100.0), "quatsch", 90.0) == ag.raster_fuer(6, (100.0, 100.0), "3:2", 90.0)
+
+
+def test_uebersicht_ersetzt_anordnung_zeilenweise():
+    m = modell()
+    fuelle(m, 2)
+    m.global_["look"] = "haptisch"
+    felder = ag.uebersicht_felder(_Buch(8))
+    assert m.uebersicht("/x/buch.pdf", dict(A5), {"bindung": "faden"}, felder, 3, 2)
+    assert (m.spalten, m.reihen) == (3, 2)
+    assert m.global_["look"] == "haptisch"                 # Szene bleibt
+    assert [b["pdf"] for b in m.buecher] == ["/x/buch.pdf"] * 5
+    assert [(b["zustand"], b["bogen"]) for b in m.buecher] == felder
+    assert [b["zelle"] for b in m.buecher] == [(0, 0), (1, 0), (2, 0), (0, 1), (1, 1)]
+    assert not m.pruefen()
+
+
+def test_uebersicht_zu_kleines_raster_aendert_nichts():
+    m = modell()
+    fuelle(m, 1)
+    vorher = copy.deepcopy(m.exportieren())
+    assert not m.uebersicht("/x/buch.pdf", dict(A5), {}, ag.uebersicht_felder(_Buch(8)), 2, 2)
+    assert not m.uebersicht("/x/buch.pdf", dict(A5), {}, [], 2, 2)
+    assert m.exportieren() == vorher

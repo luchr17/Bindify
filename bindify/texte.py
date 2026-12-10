@@ -351,6 +351,12 @@ TEXTE_ANSICHTEN = {
         tipp_weg="Entfernt die gewählte Broschüre aus der Anordnung (Entf).",
         tipp_raster="Setzt die gewählte Broschüre in die nächste freie Zelle.",
         tipp_pdf_aendern="Ersetzt das PDF der gewählten Broschüre; Platz und Einstellungen bleiben.",
+        alle="Alle Seiten …",
+        tipp_alle="Ganzes PDF als Übersicht: Cover zu, jede Doppelseite offen, Rückseite. Ersetzt die Anordnung.",
+        uebersicht_fertig="Übersicht: {n} Felder ({spalten} × {reihen}). Rückgängig holt die alte Anordnung zurück.",
+        uebersicht_gross=("Übersicht: {n} Felder ({spalten} × {reihen}). Bei so vielen Feldern wird jede Seite klein: "
+                          "für lesbare Seiten „Lange Kante“ im Export erhöhen."),
+        kein_uebersicht="Übersicht nicht möglich: die Felder würden sich überschneiden.",
         leer="Broschüren hinzufügen und anordnen", fehlt="PDF fehlt",
         zugeklappt="Zugeklappt, Cover", zugeklappt_hinten="Zugeklappt, Rückseite", umgedreht="Umgedreht, Cover und Rückseite",
         aufgeschlagen="Aufgeschlagen",

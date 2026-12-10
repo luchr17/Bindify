@@ -25,8 +25,8 @@ from PySide6.QtWidgets import (QGraphicsEllipseItem, QGraphicsItem, QGraphicsLin
                                QVBoxLayout, QWidget)
 
 from bindify import texte
-from bindify.anordnung_modell import (GLOBAL_STANDARD, MASS_KEYS, SCHRITT_GRAD, Modell, _drehe, sichtbares_polygon,
-                                      winkel_aus_zeiger)
+from bindify.anordnung_modell import (GLOBAL_STANDARD, MASS_KEYS, SCHRITT_GRAD, UEBERSICHT_HINWEIS_AB, Modell, _drehe,
+                                      raster_fuer, sichtbares_polygon, uebersicht_felder, winkel_aus_zeiger)
 from bindify.buch import quelle_name, quellen
 from bindify.einstellungen import FELDER
 from bindify.render_dienst import Auftrag
@@ -34,7 +34,7 @@ from bindify_qt import stil
 from bindify_qt.vorschau import pil_zu_qimage
 from bindify_qt.widgets import Ansicht, DropFlaeche, RadComboBox, RadDoubleSpinBox, RadSpinBox, nebeneinander, wertname
 
-from buchgeometrie import reservierter_fussabdruck, ueberstand_mm
+from buchgeometrie import reservierter_fussabdruck, ueberstand_mm, zellgroesse
 
 GRUEN = "#34c759"
 GRIFF_ABSTAND_MM = 14.0          # Drehgriff: mindestens so weit über dem oberen Rand der Broschüre
@@ -178,7 +178,8 @@ class AnordnungAnsicht(Ansicht):
         self.knopf_hinzu = self._knopf(T["hinzu"], T["tipp_hinzu"], self.hinzufuegen_dialog)
         self.knopf_weg = self._knopf(T["weg"], T["tipp_weg"], self.entfernen)
         self.knopf_ausrichten = self._knopf(T["raster"], T["tipp_raster"], self.ausrichten)
-        for k in (self.knopf_hinzu, self.knopf_weg, self.knopf_ausrichten):
+        self.knopf_alle = self._knopf(T["alle"], T["tipp_alle"], self.alle_seiten)
+        for k in (self.knopf_hinzu, self.knopf_alle, self.knopf_weg, self.knopf_ausrichten):
             zeile.addWidget(k)
         lay.addLayout(zeile)
         lay.addWidget(self.view, 1)
@@ -465,6 +466,47 @@ class AnordnungAnsicht(Ansicht):
         self.auswahl = neu[0]
         self._alles_aktualisieren()
         return neu[0]
+
+    def alle_seiten(self):
+        """Knopf „Alle Seiten …“: PDF der gewählten Broschüre, sonst das geladene PDF, sonst eins aus dem Dateidialog."""
+        pdf = None
+        if self.auswahl is not None and not self.modell.buecher[self.auswahl].get("fehlt"):
+            pdf = self.modell.buecher[self.auswahl]["pdf"]
+        pdf = pdf or self.fenster.pdf
+        if not pdf:
+            pfade = self.fenster.dialoge.dateien_oeffnen(self.fenster)
+            if not pfade:
+                return
+            try:
+                pdf = quellen(pfade)[0]                      # mehrere PDFs: das erste; Bilder zusammen als eins
+            except (ValueError, IndexError) as e:
+                self._melden(str(e))
+                return
+        self.uebersicht(pdf)
+
+    def uebersicht(self, pdf):
+        """Anordnung durch die Übersicht von ``pdf`` ersetzen (ein Rückgängig-Schritt): Cover zugeklappt, jede
+        Doppelseite aufgeschlagen, Rückseite; Raster passend zum Bildformat. True bei Erfolg."""
+        einst = self._buch_einstellungen()
+        try:
+            masse = self.masse_fn(pdf, einst)
+            felder = uebersicht_felder(self._buch(pdf))
+        except Exception as e:
+            self._melden(T["kein_pdf"].format(fehler=e))
+            return False
+        o = self._optionen()
+        spalten, reihen = raster_fuer(len(felder), zellgroesse([masse], self.modell.abstand_mm), o["format"],
+                                      o["cam_tilt"])
+        if not self._aendern(lambda: self.modell.uebersicht(pdf, masse, einst, felder, spalten, reihen)):
+            self._melden(T["kein_uebersicht"])
+            return False
+        self._uebernommen = None                             # die Übersicht folgt keinem neu geladenen PDF
+        self.auswahl = None
+        self._buecher_aufraeumen()
+        text = T["uebersicht_gross" if len(felder) >= UEBERSICHT_HINWEIS_AB else "uebersicht_fertig"]
+        self._melden(text.format(n=len(felder), spalten=spalten, reihen=reihen), False)
+        self._alles_aktualisieren()
+        return True
 
     def entfernen(self):
         if self.auswahl is None:

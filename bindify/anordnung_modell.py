@@ -5,7 +5,7 @@ import copy
 import math
 
 from bindify.buch import Book, quelle_name, quelle_vorhanden
-from buchgeometrie import (anordnung_pruefen, buch_ursprung, oeffnungs_ursprung, platz_frei,
+from buchgeometrie import (anordnung_pruefen, aufloesung, buch_ursprung, oeffnungs_ursprung, platz_frei,
                            reservierter_fussabdruck, ueberstand_mm, zellgroesse, zellmitte)
 
 MASSE_STANDARD = dict(seite_w_mm=148.0, seite_h_mm=210.0, dicke_mm=10.0, ueberstand_mm=2.0)   # A5, Platzhalter
@@ -16,6 +16,7 @@ GLOBAL_STANDARD = {"look": "repro", "hintergrund": "white", "format": "4:5",
                    "licht": {"seite": "left", "hoehe": 30.0, "azimut": 15.0, "aufhellung": 0.25}}
 AENDERBAR = ("spalten", "reihen", "abstand_mm", "mindestabstand_mm", "zentrieren")
 SCHRITT_GRAD = 15.0
+UEBERSICHT_HINWEIS_AB = 24      # ab so vielen Feldern rät die Übersicht zu höherer Auflösung
 
 
 def masse_aus_pdf(pdf, einst):
@@ -74,6 +75,45 @@ def sichtbares_polygon(b):
     pts = [(px - s * d, py + h), (px + s * (b["seite_w_mm"] + u + d), py + h),
            (px + s * (b["seite_w_mm"] + u + d), py - h), (px - s * d, py - h)]
     return [_drehe(p, b["drehung_grad"], (px, py)) for p in pts]
+
+
+def uebersicht_felder(buch):
+    """Felder der Übersicht „Alle Seiten“ als ``[(zustand, bogen)]`` in Lesereihenfolge: zuerst das Cover (zugeklappt),
+    dann jede Doppelseite aufgeschlagen (``bogen`` = Index in ``buch.spreads`` + 1), zuletzt die Rückseite. Bögen, die
+    nur Cover und/oder Rückseite zeigen, entfallen (die stehen schon als eigene Felder da)."""
+    seiten = list(buch.pages)
+    umschlag = {seiten[0], seiten[-1]}
+    felder = [("zu", 1)]
+    for idx, bogen in enumerate(buch.spreads):
+        if any(e is not None and e not in umschlag for e in bogen):
+            felder.append(("offen", idx + 1))
+    if len(seiten) > 1:
+        felder.append(("hinten", 1))
+    return felder
+
+
+def raster_fuer(anzahl, zelle_wh, bildformat="4:5", neigung_grad=90.0):
+    """(spalten, reihen) für ``anzahl`` Felder: das Raster soll im Bild (``bildformat``, z. B. „4:5“; „auto“ = 3:2)
+    möglichst formatfüllend liegen. Die Kamera-Neigung staucht die Tiefe (Reihen) im Bild um sin(Neigung).
+    Bei gleichem Seitenverhältnis gewinnt das Raster mit weniger leeren Zellen."""
+    anzahl = max(1, int(anzahl))
+    try:
+        bx, by = aufloesung(bildformat, 1000)
+    except ValueError:                                  # freies Format ungültig: wie „auto“ ohne Buchmaße (3:2)
+        bx, by = 3, 2
+    ziel = math.log(bx / by)
+    zw, zh = zelle_wh
+    stauchung = max(0.2, math.sin(math.radians(neigung_grad)))
+    beste = None
+    for spalten in range(1, anzahl + 1):
+        reihen = math.ceil(anzahl / spalten)
+        if spalten > 1 and (spalten - 1) * reihen >= anzahl:      # eine ganze Spalte bliebe leer
+            continue
+        abweichung = abs(math.log(spalten * zw / (reihen * zh * stauchung)) - ziel)
+        wert = (round(abweichung, 6), spalten * reihen - anzahl)
+        if beste is None or wert < beste[0]:
+            beste = (wert, spalten, reihen)
+    return beste[1], beste[2]
 
 
 class Modell:
@@ -155,6 +195,21 @@ class Modell:
         b = dict(self.buecher[i], position_mm=tuple(position), oeffnung_mm=tuple(position))
         return platz_frei(self.buecher + [b], len(self.buecher), tuple(position), b["drehung_grad"],
                           self.mindestabstand_mm)
+
+    def uebersicht(self, pdf, masse, einstellungen, felder, spalten, reihen):
+        """Anordnung ersetzen durch die Übersicht eines PDFs: je Feld (``uebersicht_felder``) eine Broschüre, zeilenweise
+        im Raster ``spalten`` × ``reihen``. Szene (``global_``), Abstände und Zentrieren bleiben. False (und nichts
+        geändert), wenn das Raster zu klein ist oder sich etwas überschneidet."""
+        if not felder or spalten * reihen < len(felder):
+            return False
+
+        def tun():
+            self.spalten, self.reihen = spalten, reihen
+            self.buecher = [dict(pdf=pdf, platzierung="raster", zelle=(n % spalten, n // spalten), position_mm=(0.0, 0.0),
+                                 drehung_grad=0.0, zustand=zustand, bogen=bogen, einstellungen=dict(einstellungen),
+                                 fehlt=False, **{k: float(masse[k]) for k in MASS_KEYS})
+                            for n, (zustand, bogen) in enumerate(felder)]
+        return not self._versuch(tun)
 
     def kopieren(self, i, zelle=None, position=None):
         """Kopie von Buch ``i`` ans Ende der Liste: auf freie ``zelle`` (Raster) oder frei an ``position``; das Original
